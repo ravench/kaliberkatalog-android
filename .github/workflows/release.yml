@@ -31,6 +31,8 @@ jobs:
           ./gradlew :app:bundleRelease
           # jarsigner also exits 0 for an unsigned file.
           jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -x 'jar verified.'
+          # R8's mapping file, which Google Play takes from the bundle.
+          unzip -l app/build/outputs/bundle/release/app-release.aab | grep -q BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map
       - uses: actions/upload-artifact@v7
         with:
           name: app-release

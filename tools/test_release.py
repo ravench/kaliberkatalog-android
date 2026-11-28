@@ -38,6 +38,22 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("on: workflow_dispatch", release)
         self.assertIn('[ "$GITHUB_REF" = refs/heads/main ] ||', release)
 
+    def test_r8_shrinks_the_release_build_which_ci_starts_on_an_emulator(self):
+        release_type = read("app", "build.gradle.kts").split('getByName("release")', 1)[1]
+        self.assertIn("isMinifyEnabled = true", release_type)
+        self.assertIn("isShrinkResources = true", release_type)
+        # Line numbers for Google Play's crash reports, which R8 drops otherwise.
+        self.assertIn('getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")', release_type)
+        self.assertIn("-keepattributes LineNumberTable,SourceFile", read("app", "proguard-rules.pro"))
+        # Google Play takes R8's mapping file from the bundle (AGP 4.1 and later): no separate upload.
+        for workflow in ("release.yml", "build.yml"):
+            self.assertIn("unzip -l app/build/outputs/bundle/release/app-release.aab | grep -q "
+                          "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map",
+                          read(".github", "workflows", workflow), workflow)
+        minified = read(".github", "workflows", "build.yml").split("\n  minified:", 1)[1]
+        self.assertIn("./gradlew :app:assembleRelease", minified)
+        self.assertIn("script: python3 tools/smoke_test.py app/build/outputs/apk/release/app-release.apk", minified)
+
 
 if __name__ == "__main__":
     unittest.main()
