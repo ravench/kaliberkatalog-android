@@ -25,10 +25,11 @@ android {
     buildTypes {
         getByName("release") {
             // R8 shrinks and obfuscates the code, as Google Play asks; the bundle carries the mapping file, with which
-            // Google Play shows crashes in the code's own names. tools/smoke_test.py tries the result on an emulator.
+            // Google Play shows crashes in the code's own names and lines. tools/smoke_test.py tries the result on an
+            // emulator.
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Signed with the upload key where UPLOAD_KEYSTORE names one: release.yml's from the repository's secrets, or
             // build.yml's made for its run. Google Play signs the app itself (Play App Signing); elsewhere the bundle
             // is unsigned.

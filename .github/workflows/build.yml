@@ -175,6 +175,7 @@ jobs:
   minified:
     # The release build as R8 shrinks and obfuscates it, on an emulator: the unit tests above run the debug build.
     runs-on: ubuntu-latest
+    timeout-minutes: 30 # rather than six hours, should the emulator hang
     steps:
       - uses: actions/checkout@v7
         with:

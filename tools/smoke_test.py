@@ -1,5 +1,5 @@
 """Starts the release build, shrunk and obfuscated by R8, on an emulator and goes through the app: the search, a
-calibre's page, its dimensioned drawing, the open pages restored after Android closed the app's screen, and the way
+calibre's page, its dimensioned drawing, the open pages restored after Android ended the app's process, and the way
 back. The unit tests run the debug build, which R8 leaves alone (build.yml, job «minified»).
 
     python3 tools/smoke_test.py app/build/outputs/apk/release/app-release.apk
@@ -14,7 +14,7 @@ import time
 import xml.etree.ElementTree as ET
 
 PACKAGE = "ch.giotta.kaliberkatalog"
-Node = collections.namedtuple("Node", "text desc cls x y")
+Node = collections.namedtuple("Node", "text desc cls package x y")
 
 
 def nodes(dump):
@@ -23,7 +23,7 @@ def nodes(dump):
     for node in ET.fromstring(dump).iter("node"):
         left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
         out.append(Node(node.get("text", ""), node.get("content-desc", ""), node.get("class", ""),
-                        (left + right) // 2, (top + bottom) // 2))
+                        node.get("package", ""), (left + right) // 2, (top + bottom) // 2))
     return out
 
 
@@ -41,8 +41,14 @@ def crashes():
     return adb("logcat", "-d", "-b", "crash")
 
 
+def process():
+    """The app's process id, or "" while it doesn't run (pidof then fails)."""
+    return subprocess.run(["adb", "shell", "pidof", PACKAGE], capture_output=True, text=True).stdout.strip()
+
+
 def wait_for(match, what, seconds=30):
-    """The first node on screen that `match` accepts, within `seconds`."""
+    """The first of the app's nodes on screen that `match` accepts, within `seconds`: not another app's, such as the
+    home screen's."""
     end = time.monotonic() + seconds
     shown = []
     while time.monotonic() < end:
@@ -50,7 +56,7 @@ def wait_for(match, what, seconds=30):
             shown = screen()
         except (subprocess.CalledProcessError, ET.ParseError):  # the screen changing while it is read
             shown = []
-        found = [n for n in shown if match(n)]
+        found = [n for n in shown if n.package == PACKAGE and match(n)]
         if found:
             return found[0]
         time.sleep(1)
@@ -79,23 +85,23 @@ def main(apk):
     tap(wait_for(page, "the calibre page"))
     drawing = lambda n: n.desc.startswith("Overall length ")  # noqa: E731
     wait_for(drawing, "the dimensioned drawing")
-    # With «Don't keep activities» Android closes the screen once the app is in the background; back in front, it
-    # restores the open pages, which are saved with Java serialization (Page in MainActivity.kt).
-    adb("shell", "settings", "put", "global", "always_finish_activities", "1")
-    try:
-        adb("shell", "input", "keyevent", "KEYCODE_HOME")
-        time.sleep(2)
-        launch()
-        wait_for(drawing, "the dimensioned drawing after the restore")
-    finally:
-        adb("shell", "settings", "put", "global", "always_finish_activities", "0")
+    # Android ends the process of an app in the background when it needs the memory; back in front, the app restores
+    # the open pages in a new process, from the state saved with Java serialization (Page in MainActivity.kt).
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(2)  # until the screen has stopped and saved its state
+    before = process()
+    adb("shell", "am", "kill", PACKAGE)
+    launch()
+    wait_for(drawing, "the dimensioned drawing after the restore")
+    if process() == before:
+        raise SystemExit(f"The app's process {before} outlived am kill, so nothing was restored")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     wait_for(page, "the calibre page after back")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     wait_for(search, "the list after back")
     if PACKAGE in crashes():
         raise SystemExit(crashes())
-    print("The minified app started, showed a calibre and its drawing, restored them and went back.")
+    print("The minified app started, showed a calibre and its drawing, restored them in a new process and went back.")
 
 
 if __name__ == "__main__":

@@ -46,9 +46,11 @@ with an upload key, which only the repository's secrets hold.
   language's notes go between its tags: `de` in `<de-DE>`, `en` in both `<en-GB>` and `<en-US>`,
   `fr`, `it` and `es` in `<fr-FR>`, `<it-IT>` and `<es-ES>`.
 - R8 shrinks and obfuscates the release build, as Google Play asks. The bundle carries R8's mapping
-  file, which Google Play takes from it to show crashes in the code's own names: there is nothing to
-  upload beside the bundle. The unit tests run the debug build; Build's `minified` job starts the
-  release build on an emulator and goes through the app (`tools/smoke_test.py`).
+  file, which Google Play takes from it to show crashes in the code's own names and lines
+  (`app/proguard-rules.pro` keeps the lines): there is nothing to upload beside the bundle. The unit
+  tests run the debug build; Build's `minified` job starts the release build on an emulator and goes
+  through the app, with the open pages restored after Android ended its process
+  (`tools/smoke_test.py`).
 - The store listing's texts are in `store/<language>/`, a file per field of Google Play's listing:
   the title, the short and the full description, and the feature graphic's alt text; beside them
   the release notes (`tools/test_store_listing.py` checks the limits of all of them).
