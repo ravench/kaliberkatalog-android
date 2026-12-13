@@ -304,7 +304,20 @@ class CatalogueOnlyDataTests(unittest.TestCase):
                          {"Randfeuer", "Kurzwaffe", "Langwaffe", "Schwarzpulver", "Flinte", "Luftdruck", "Kanone"})
         self.assertEqual(set().union(*built), {"id", "name", "category", "kind", "aliases", "displayAliases",
                                                "obsolete", "rare", "country", "worldwide", "blank", "wellSourced",
-                                               "dimensions", "outline", "primer", "colourCodes", "sources"})
+                                               "dimensions", "outline", "primer", "colourCodes", "sources"}
+                         | ({"caseNumbers"} if generate_data.CASE_NUMBERS else set()))
+
+    def test_case_numbers_only_where_calibre_data_has_them(self):
+        """calibre-data's [case_numbers] reach the app for its search («DWM 480C»); a calibre without any gets no
+        key, so its entry stays as it was."""
+        saved = generate_data.CASE_NUMBERS
+        try:
+            generate_data.CASE_NUMBERS = {"9x19 mm": (("DWM 480C", "GR 927"), "book:krcma p. 214")}
+            by_name = {c["name"]: c for c in generate_data.build()}
+        finally:
+            generate_data.CASE_NUMBERS = saved
+        self.assertEqual(by_name["9x19 mm"]["caseNumbers"], ["DWM 480C", "GR 927"])
+        self.assertNotIn("caseNumbers", by_name[".308 Winchester"])
 
     def test_cannon_rounds_are_partial_entries(self):
         """Raven, 2026-11-13: the cannon category behind «Kanonenkaliber zeigen». A measurement no source gives

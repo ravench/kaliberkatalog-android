@@ -152,6 +152,29 @@ class CatalogTest {
     }
 
     @Test
+    fun searchFindsCaseNumbersOnlyWithTheirMaker() {
+        val numbered = fixture.map {
+            when (it.id) {
+                "9x19 mm" -> it.copy(caseNumbers = listOf("DWM 480C", "DWM 480D", "GR 927"))
+                "11x59 mm R Gras" -> it.copy(caseNumbers = listOf("DWM 38", "GR 69", "HP 555"))
+                else -> it
+            }
+        }
+        fun found(query: String) = CartridgeCatalog.search(query, numbered).map { it.id }
+        // The maker and the number, spelled any way, or the start of a number.
+        for (query in listOf("DWM 480C", "dwm480c", "DWM 480 C", "DWM 480", "dwm 48", "GR 927", "gr927")) {
+            assertEquals(listOf("9x19 mm"), found(query), query)
+        }
+        assertEquals(listOf("11x59 mm R Gras"), found("HP 555"))
+        assertEquals(listOf("11x59 mm R Gras"), found("DWM 38"))
+        // The number alone, the maker alone or another maker finds what it found before.
+        for (query in listOf("480", "927", "555", "38", "DWM", "GR", "HP", "GR 480", "8x57")) {
+            assertEquals(CartridgeCatalog.search(query, fixture).map { it.id }, found(query), query)
+        }
+        assertEquals(emptyList(), fixture.filter { it.caseNumbers.isNotEmpty() }.map { it.id }, "the fixture predates them")
+    }
+
+    @Test
     fun gp1890IsSeparateFromGP11AndGP90() {
         val gp1890 = Fixture.cartridge("7.5x53.5 mm Swiss (Patrone Modell 1890)")
         // The army's 1892 drawing, not the 54.6 misread on a 1906 round.
