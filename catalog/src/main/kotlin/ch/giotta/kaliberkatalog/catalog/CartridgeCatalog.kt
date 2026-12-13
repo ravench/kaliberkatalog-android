@@ -96,6 +96,9 @@ class CartridgeCatalog(val file: File) {
             .replace("mm", "")
             .replace(".", "")
 
+        /** A case number or a query for one, letters and digits only: «DWM 480 C» is "dwm480c". */
+        fun caseNumberKey(s: String) = s.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+
         /**
          * The words of a group of rounds ([Cartridge.groupWordsKey]) in every language of the app, whatever language it
          * runs in: the German key and its [translations] (the app's English, French, Italian and Spanish texts), each
@@ -111,7 +114,8 @@ class CartridgeCatalog(val file: File) {
         /**
          * The cartridges known by [query], in catalogue order: one of their names ([Cartridge.allNames]) or of their
          * group's words ([wordsByGroup], by [Cartridge.groupWordsKey]) contains it, or these hold each of its words
-         * in any order, so «Vetterli 10.4» finds «10.4x38 mm R Vetterli».
+         * in any order, so «Vetterli 10.4» finds «10.4x38 mm R Vetterli». A case number ([Cartridge.caseNumbers])
+         * counts only from its maker on: «DWM 480» finds the 9x19 mm's DWM 480C and 480D, «480» alone does not.
          */
         fun search(
             query: String,
@@ -122,10 +126,13 @@ class CartridgeCatalog(val file: File) {
             if (whole.isEmpty()) return cartridges
             val words = query.map { if (it.isWhitespace() || it == '/') '-' else it }.joinToString("")
                 .split('-').map(::normalized).filter { it.isNotEmpty() }
+            // Only a query that starts with a maker and holds a number looks at case numbers: «57» or «GR» find no more.
+            val caseKey = caseNumberKey(query).takeIf { k -> k.firstOrNull()?.isLetter() == true && k.any { it.isDigit() } }
             return cartridges.filter { c ->
                 val names = (c.allNames + c.groupWordsKey?.let { wordsByGroup[it] }.orEmpty()).map(::normalized)
                 // The whole query too: dropping "mm" can join its words («357 REM MAG» is "357reag").
-                names.any { whole in it } || words.all { word -> names.any { word in it } }
+                names.any { whole in it } || words.all { word -> names.any { word in it } } ||
+                    caseKey != null && c.caseNumbers.any { caseNumberKey(it).startsWith(caseKey) }
             }
         }
 
