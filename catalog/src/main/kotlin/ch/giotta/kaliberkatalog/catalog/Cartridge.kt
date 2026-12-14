@@ -27,6 +27,11 @@ data class Cartridge(
     val worldwide: Boolean,
     /** No bullet: the case is the whole cartridge. */
     val blank: Boolean,
+    /**
+     * A blank whose case holds shot (the .22 Long Shot, the Flobert à plombs rounds; calibre-data SHOT_LOADS): drawn
+     * as a blank, found under the shot words. Null for every other round.
+     */
+    val shotLoad: Boolean? = null,
     /** Every drawn measurement has a source; the others stay hidden unless a developer switch shows them. */
     val wellSourced: Boolean,
     val dimensions: Dimensions,
@@ -140,12 +145,12 @@ data class Cartridge(
     val allNames get() = listOf(name) + displayAliases + aliases
 
     /** The everyday words of the group a round without a bullet belongs to, or null; see [groupWordsKey]. */
-    val groupWordsKey get() = groupWordsKey(if (blank) "blank" else kind)
+    val groupWordsKey get() = groupWordsKey(if (shotLoad == true) "shot" else if (blank) "blank" else kind)
 
     companion object {
         /**
          * The everyday words of a group of rounds, German and comma-separated, the key of their translations: a blank
-         * is a «Platzpatrone». Searched in every language of the app instead of an alias on every calibre.
+         * is a «Platzpatrone», a 12/70 or a shot load a «Schrotpatrone». Searched in every language of the app instead of an alias on every calibre.
          */
         fun groupWordsKey(group: String): String? = when (group) {
             "blank" -> "Platzpatrone, Knallpatrone, Knall"

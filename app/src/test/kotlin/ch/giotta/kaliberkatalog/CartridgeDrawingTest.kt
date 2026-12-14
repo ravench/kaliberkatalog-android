@@ -11,6 +11,7 @@ import ch.giotta.kaliberkatalog.CartridgeDrawing.lead
 import ch.giotta.kaliberkatalog.CartridgeDrawing.nickel
 import ch.giotta.kaliberkatalog.CartridgeDrawing.paper
 import ch.giotta.kaliberkatalog.CartridgeDrawing.plastic
+import ch.giotta.kaliberkatalog.CartridgeDrawing.rubber
 import ch.giotta.kaliberkatalog.CartridgeDrawing.steel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -99,6 +100,16 @@ class CartridgeDrawingTest {
         assertEquals(steel, bulletFill(steelBB))
         for (id in listOf("6 mm Airsoft-BB", "8 mm Airsoft-BB")) assertEquals(id, plastic, bulletFill(cartridge(id)))
         assertEquals(lead, bulletFill(cartridge(".44 Rundkugel (.454)")))
+    }
+
+    /** The 10x22 mm T's rubber ball and the 9 mm FX's plastic marking bullet are drawn in their material. */
+    @Test
+    fun rubberAndPlasticBulletsAreDrawnInTheirMaterial() {
+        val round = cartridge("9x19 mm")
+        for ((material, fill) in listOf("rubber" to rubber, "plastic" to plastic)) {
+            val drawn = round.copy(outline = round.outline.copy(bulletMaterial = material, todayBulletMaterial = null))
+            for (original in listOf(false, true)) assertEquals("$material, original $original", fill, bulletFill(drawn, original))
+        }
     }
 
     /**

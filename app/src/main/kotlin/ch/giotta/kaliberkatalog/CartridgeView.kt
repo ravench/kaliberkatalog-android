@@ -35,14 +35,17 @@ object CartridgeDrawing {
     /** Airsoft BB: most are white plastic. */
     val plastic = Color(0.97f, 0.97f, 0.96f)
 
+    /** A less-lethal round's rubber ball (10x22 mm T): black rubber. */
+    val rubber = Color(0.23f, 0.23f, 0.24f)
+
     /** A hollow point's cavity is shaded, and its hidden line is bolder than the outline, with short dashes. */
     val cavityShade = Color.Black.copy(alpha = 0.35f)
     val line = Color.Black.copy(alpha = 0.7f)
 
     /**
      * Fill of the bullet: steel cap (GP 1890), steel jacket (7.65x53 mm Argentine) or steel BB, bare lead, plastic
-     * airsoft BB, the silver cupronickel jacket of early service rounds (the 6 mm Lee Navy), or copper jacket; other
-     * balls and pellets are lead. Today's jacket unless [original]: the GP 11 is copper today.
+     * airsoft BB or marking bullet (9 mm FX), rubber ball (10x22 mm T), the silver cupronickel jacket of early service
+     * rounds (the 6 mm Lee Navy), or copper jacket; other balls and pellets are lead. Today's jacket unless [original]: the GP 11 is copper today.
      */
     fun bulletFill(cartridge: Cartridge, original: Boolean = false): Color {
         val o = cartridge.outline
@@ -52,6 +55,7 @@ object CartridgeDrawing {
             "cupronickel" -> nickel
             "lead" -> lead
             "plastic" -> plastic
+            "rubber" -> rubber
             else -> if (cartridge.hasCase) copper else lead
         }
     }
