@@ -59,8 +59,8 @@ class CatalogTest {
         fun found(words: String) = CartridgeCatalog.search(words, all).map { it.id }.toSet()
         fun group(belongs: (Cartridge) -> Boolean) = all.filter(belongs).map { it.id }.toSet()
         val groups = listOf(
-            group { it.blank } to listOf("Platzpatrone", "Knall"),
-            group { it.kind == "shot" } to listOf("Schrotpatrone", "Schrot"),
+            group { it.blank && it.shotLoad != true } to listOf("Platzpatrone", "Knall"),
+            group { it.kind == "shot" || it.shotLoad == true } to listOf("Schrotpatrone", "Schrot"),
             group { it.kind == "ball" && !it.blank } to listOf("Rundkugel"),
             group { it.kind == "pellet" } to listOf("Diabolo", "Luftgewehr"),
             group { it.kind == "minie" } to listOf("Minié-Geschoss"),
@@ -78,6 +78,28 @@ class CatalogTest {
         assertEquals(listOf("Rundkugel", "Bleikugel", "round ball", "lead ball", "balle ronde"), words)
         val english = CartridgeCatalog.search("round ball", all, mapOf(ball to words)).map { it.id }.toSet()
         assertTrue(english.containsAll(groups[2].first), "«round ball» misses ${groups[2].first - english}")
+    }
+
+    /**
+     * calibre-data's shot loads (the .22 Long Shot, the Flobert à plombs rounds; `shotLoad` in the data) are blanks to
+     * draw, but the search finds them under the shot words, not the blank words.
+     */
+    @Test
+    fun shotLoadsAreFoundUnderTheShotWords() {
+        val lr = Fixture.cartridge(".22 LR")
+        val shotLoad = lr.copy(blank = true, shotLoad = true)
+        val blank = lr.copy(blank = true)
+        assertEquals(Cartridge.groupWordsKey("shot"), shotLoad.groupWordsKey)
+        assertEquals(Cartridge.groupWordsKey("blank"), blank.groupWordsKey)
+        fun finds(query: String, c: Cartridge) = CartridgeCatalog.search(query, listOf(c)).isNotEmpty()
+        for (query in listOf("Schrot", "Schrotpatrone")) {
+            assertTrue(finds(query, shotLoad), query)
+            assertFalse(finds(query, blank), query)
+        }
+        assertFalse(finds("Platzpatrone", shotLoad))
+        assertTrue(finds("Platzpatrone", blank))
+        // The catalogue's own shot loads (from the calibre-data that brings them) are blanks too.
+        for (c in all.filter { it.shotLoad == true }) assertTrue(c.blank, c.id)
     }
 
     /** A colour code's description is read in the app's language, in English where calibre-data has no other. */
