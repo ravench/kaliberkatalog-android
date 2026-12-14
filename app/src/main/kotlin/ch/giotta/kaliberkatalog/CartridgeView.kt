@@ -45,7 +45,8 @@ object CartridgeDrawing {
     /**
      * Fill of the bullet: steel cap (GP 1890), steel jacket (7.65x53 mm Argentine) or steel BB, bare lead, plastic
      * airsoft BB or marking bullet (9 mm FX), rubber ball (10x22 mm T), the silver cupronickel jacket of early service
-     * rounds (the 6 mm Lee Navy), or copper jacket; other balls and pellets are lead. Today's jacket unless [original]: the GP 11 is copper today.
+     * rounds (the 6 mm Lee Navy), or copper jacket; other balls and pellets are lead. Today's jacket unless [original]:
+     * the GP 11 is copper today.
      */
     fun bulletFill(cartridge: Cartridge, original: Boolean = false): Color {
         val o = cartridge.outline

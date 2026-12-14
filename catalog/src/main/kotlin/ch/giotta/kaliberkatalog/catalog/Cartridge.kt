@@ -150,7 +150,8 @@ data class Cartridge(
     companion object {
         /**
          * The everyday words of a group of rounds, German and comma-separated, the key of their translations: a blank
-         * is a «Platzpatrone», a 12/70 or a shot load a «Schrotpatrone». Searched in every language of the app instead of an alias on every calibre.
+         * is a «Platzpatrone», a 12/70 or a shot load a «Schrotpatrone». Searched in every language of the app instead of
+         * an alias on every calibre.
          */
         fun groupWordsKey(group: String): String? = when (group) {
             "blank" -> "Platzpatrone, Knallpatrone, Knall"

@@ -98,8 +98,8 @@ class CatalogTest {
         }
         assertFalse(finds("Platzpatrone", shotLoad))
         assertTrue(finds("Platzpatrone", blank))
-        // Only the data's shot loads carry the flag; the pinned data has none yet.
-        assertEquals(emptyList(), fixture.filter { it.shotLoad != null }.map { it.id })
+        // The catalogue's own shot loads (from the calibre-data that brings them) are blanks too.
+        for (c in all.filter { it.shotLoad == true }) assertTrue(c.blank, c.id)
     }
 
     /** A colour code's description is read in the app's language, in English where calibre-data has no other. */

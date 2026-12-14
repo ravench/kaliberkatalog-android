@@ -164,7 +164,7 @@ def primer(s, cannon=False):
 
 try:
     from cartridges import is_shot_load  # noqa: E402
-except ImportError:  # a calibre-data from before its shot loads (SHOT_LOADS)
+except ImportError:  # a calibre-data from before its shot loads (SHOT_LOADS); drop this once the pin has them
     def is_shot_load(name):
         return False
 
