@@ -17,6 +17,8 @@ data class Cartridge(
     val aliases: List<String>,
     /** Printable other names, e.g. "9 mm Luger" for 9x19 mm. */
     val displayAliases: List<String>,
+    /** The old makers' case numbers («DWM 480C», «GR 927»), which [CartridgeCatalog.search] finds only with the maker. */
+    val caseNumbers: List<String> = emptyList(),
     /** No longer in regular factory production. */
     val obsolete: Boolean,
     /** Hardly ever found (calibre-data RARE). */

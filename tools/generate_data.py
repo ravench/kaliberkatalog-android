@@ -20,6 +20,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "calibre-data"))
 from cartridges import ALL_CATALOGUE, CATALOGUE, BOOKS, BOOK_SOURCE, sources as table_sources, COUNTRIES, DISPLAY_ALIASES, LOOKALIKES, LOOKALIKE_NAMES, COLOUR_CODES, COUNTRY_NAMES as NAMES, is_obsolete, is_rare, origin, is_worldwide, PRIMERS, PRIMER_MM, RIMFIRE, SHOT, LOOSE, BALL, MINIE, PELLET, is_blank  # noqa: E402
 from outline import outline, bullet_profile, well_sourced  # noqa: E402,F401  (bullet_profile re-exported for tests)
+import cartridges  # noqa: E402
+
+# The makers' case numbers ([case_numbers]); empty for a calibre-data from before the table.
+CASE_NUMBERS = getattr(cartridges, "CASE_NUMBERS", {})
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "app", "src", "main", "assets", "Cartridges.json")
@@ -47,6 +51,13 @@ def country_entry(code):
     assert code in COUNTRY_NAMES, f"{code}: add its German name to COUNTRY_NAMES"
     assert flag or code in DRAWN_FLAGS, f"{code} has no flag emoji: draw it in DrawnFlag"
     return {"code": code, "name": COUNTRY_NAMES[code], **({"flag": flag} if flag else {})}
+
+
+def case_numbers(name):
+    """{"caseNumbers": [...]}: the old makers' case numbers of a calibre («DWM 480C», «GR 927»), which the search finds
+    only with the maker in front; {} for a calibre without any. The sources stay in calibre-data."""
+    numbers = CASE_NUMBERS.get(name, ((), None))[0]
+    return {"caseNumbers": list(numbers)} if numbers else {}
 
 
 def colour_codes(name):
@@ -188,6 +199,7 @@ def build(works=None):
         for s in items:
             cartridges.append({"id": s["name"], "name": s["name"], "category": category, "kind": s["kind"],
                                "aliases": s["aliases"], "displayAliases": DISPLAY_ALIASES.get(s["name"], []),
+                               **case_numbers(s["name"]),
                                "obsolete": is_obsolete(s["name"]),
                                "rare": is_rare(s["name"]), **country(s["name"]),
                                "worldwide": is_worldwide(s["name"]),
