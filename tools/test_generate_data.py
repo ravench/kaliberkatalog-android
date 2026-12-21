@@ -1,5 +1,6 @@
 """Tests for the cartridge data generator: python3 -m unittest discover -s tools -p 'test_*.py'"""
 import json, os, re, sys, unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(__file__))
 import generate_data  # noqa: E402
@@ -118,7 +119,7 @@ class BlankFlagTests(unittest.TestCase):
         # catalogue's own rule (cartridges.is_blank), not a second one here that knew only the crimp.
         # Sorted, not in catalogue order: where the blanks stand in the catalogue is calibre-data's business.
         # Named as their C.I.P. sheets since calibre-data #168; the old names stay as display aliases.
-        self.assertEqual(sorted(c["name"] for c in cartridges if c["blank"]),
+        self.assertEqual(sorted(c["name"] for c in cartridges if c["blank"] and not c.get("shotLoad")),
                          sorted([".22 SH (5.6/11)", "9 mm PA Blanc", "8 mm Blanc", ".315 Blanc", "9 mm R Blanc",
                                  ".320 Court Blanc", ".45 K Blanc", ".22 Long Blanc", "6 mm Flobert Blanc",
                                  "6.8/11"]))  # the Hilti power-tool load (calibre-data #204)
@@ -134,6 +135,15 @@ class BlankFlagTests(unittest.TestCase):
                  "case": 65.0, "oal": 65.0}
         self.assertFalse(generate_data.blank(shell))
         self.assertTrue(generate_data.blank({**shell, "kind": "rimless"}))
+
+    def test_shot_loads_are_blanks_flagged_for_the_shot_words(self):
+        """calibre-data's shot loads (SHOT_LOADS: a crimped case that holds shot) are blanks to draw and match,
+        with a flag the search reads; a round that is no shot load gets no key, so its entry stays as it was."""
+        with mock.patch.object(generate_data, "is_shot_load", lambda name: name == ".22 Long Blanc"):
+            by_name = {c["name"]: c for c in generate_data.build()}
+        self.assertEqual((by_name[".22 Long Blanc"]["blank"], by_name[".22 Long Blanc"]["shotLoad"]), (True, True))
+        self.assertNotIn("shotLoad", by_name[".22 SH (5.6/11)"])
+        self.assertNotIn("shotLoad", by_name["9x19 mm"])
 
 
 class CalibreDataSubmoduleTests(unittest.TestCase):
@@ -302,7 +312,8 @@ class CatalogueOnlyDataTests(unittest.TestCase):
         self.assertTrue(FIRED_BY)
         self.assertEqual({c["category"] for c in built},
                          {"Randfeuer", "Kurzwaffe", "Langwaffe", "Schwarzpulver", "Flinte", "Luftdruck", "Kanone"})
-        self.assertEqual(set().union(*built), {"id", "name", "category", "kind", "aliases", "displayAliases",
+        # shotLoad: only on calibre-data's shot loads (BlankFlagTests).
+        self.assertEqual(set().union(*built) - {"shotLoad"}, {"id", "name", "category", "kind", "aliases", "displayAliases",
                                                "obsolete", "rare", "country", "worldwide", "blank", "wellSourced",
                                                "dimensions", "outline", "primer", "colourCodes", "sources"}
                          | ({"caseNumbers"} if generate_data.CASE_NUMBERS else set()))

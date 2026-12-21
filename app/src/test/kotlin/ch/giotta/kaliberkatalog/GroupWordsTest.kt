@@ -17,11 +17,11 @@ class GroupWordsTest {
     @Test
     fun aGroupsWordsFindItInEveryLanguage() {
         val groups = listOf(
-            group { it.blank } to listOf(
+            group { it.blank && it.shotLoad != true } to listOf(
                 "Platzpatrone", "Knall", "blank", "blank cartridge", "à blanc", "cartouche à blanc", "a salve", "cartuccia a salve",
                 "de fogueo", "cartucho de fogueo",
             ),
-            group { it.kind == "shot" } to listOf(
+            group { it.kind == "shot" || it.shotLoad == true } to listOf(
                 "Schrotpatrone", "Schrot", "shotshell", "shotgun shell", "cartouche de chasse", "cartouche à plombs",
                 "cartuccia da caccia", "cartuccia a pallini", "cartucho de caza", "cartucho de escopeta",
             ),

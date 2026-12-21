@@ -173,6 +173,20 @@ def primer(s, cannon=False):
     return {"primer": {"type": kind, "diameter": PRIMER_MM[s["name"]]}}
 
 
+try:
+    from cartridges import is_shot_load  # noqa: E402
+except ImportError:  # a calibre-data from before its shot loads (SHOT_LOADS); drop this once the pin has them
+    def is_shot_load(name):
+        return False
+
+
+def shot_load(s):
+    """{"shotLoad": True} for a blank whose case holds shot (the .22 Long Shot, the Flobert à plombs rounds;
+    calibre-data SHOT_LOADS): no bullet, so the app draws and matches it as a blank, but its search finds it
+    under the shot words, not the blank words; {} for every other round, so their entries stay as they were."""
+    return {"shotLoad": True} if is_shot_load(s["name"]) else {}
+
+
 def blank(s):
     """No bullet, the case is the whole round: star-crimped, or closed inside the case like the 9 mm P.A.K.
     calibre-data's own rule (is_blank) as its checks apply it, to cartridges only: not to a shot shell or a
@@ -203,7 +217,7 @@ def build(works=None):
                                "obsolete": is_obsolete(s["name"]),
                                "rare": is_rare(s["name"]), **country(s["name"]),
                                "worldwide": is_worldwide(s["name"]),
-                               "blank": blank(s),
+                               "blank": blank(s), **shot_load(s),
                                "wellSourced": well_sourced(s),
                                "colourCodes": colour_codes(s["name"]),
                                "sources": source_groups(s, works),
@@ -244,7 +258,7 @@ def preview(cartridges, path):
         o = c["outline"]
         # What is most commonly found today, as the app draws it by default (the GP 11's copper jacket).
         bullet = {"steel": "#a7adb4", "cupronickel": CASE_COLOURS["nickel"], "lead": "#8a8c91",
-                  "plastic": "#f7f7f5"}.get(o.get("todayBulletMaterial", o.get("bulletMaterial")), "#b87333")
+                  "plastic": "#f7f7f5", "rubber": "#3a3a3c"}.get(o.get("todayBulletMaterial", o.get("bulletMaterial")), "#b87333")
         case = CASE_COLOURS.get(o.get("todayCaseMaterial", o.get("caseMaterial")), "#e3c16f")
         parts = "".join(f'<path d="{o[k]}" fill="{col}" stroke="#333" stroke-width="0.25"/>'
                         for k, col in (("case", case), ("head", "#a7adb4" if o.get("headMaterial") == "steel" else "#e3c16f"),
